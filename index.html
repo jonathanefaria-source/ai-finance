@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Intelligence Era — AI & The Future of Finance</title>
+<style>
+  /* ============ FLOEMA-INSPIRED TOKENS ============
+     Palette: deep slate indigo ground, warm cream ink,
+     muted gold accent — quiet, editorial, jewel-like.   */
+  :root{
+    --ground:#37384C;
+    --ground-deep:#2D2E40;
+    --cream:#F9F1E7;
+    --cream-dim:rgba(249,241,231,.55);
+    --cream-faint:rgba(249,241,231,.22);
+    --gold:#C9A86A;
+    --hairline:rgba(249,241,231,.16);
+    --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --sans:'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ground);
+    color:var(--cream);
+    font-family:var(--sans);
+    font-weight:300;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold);color:var(--ground);}
+
+  /* ---------- three.js canvas ---------- */
+  #webgl{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+  /* ---------- preloader ---------- */
+  #preloader{
+    position:fixed;inset:0;z-index:100;background:var(--ground-deep);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2rem;
+  }
+  #preloader .ring{
+    width:140px;height:140px;border:1px solid var(--hairline);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;position:relative;
+  }
+  #preloader .ring::before{
+    content:'';position:absolute;inset:-1px;border-radius:50%;
+    border:1px solid transparent;border-top-color:var(--gold);
+    animation:spin 1.4s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #preloader .pct{font-family:var(--serif);font-size:1.6rem;font-style:italic;color:var(--cream);}
+  #preloader .lbl{font-size:.62rem;letter-spacing:.45em;text-transform:uppercase;color:var(--cream-dim);}
+
+  /* ---------- fixed chrome ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:2rem 3rem;mix-blend-mode:difference;
+  }
+  header .brand{font-family:var(--serif);font-style:italic;font-size:1.25rem;letter-spacing:.04em;}
+  nav{display:flex;gap:2.2rem;}
+  nav a{
+    color:var(--cream);text-decoration:none;font-size:.62rem;
+    letter-spacing:.32em;text-transform:uppercase;position:relative;padding-bottom:4px;
+  }
+  nav a::after{
+    content:'';position:absolute;left:0;bottom:0;height:1px;width:100%;
+    background:var(--cream);transform:scaleX(0);transform-origin:right;
+    transition:transform .6s cubic-bezier(.77,0,.175,1);
+  }
+  nav a:hover::after,nav a:focus-visible::after{transform:scaleX(1);transform-origin:left;}
+  nav a:focus-visible{outline:1px solid var(--gold);outline-offset:4px;}
+
+  .progress{
+    position:fixed;right:2.4rem;top:50%;transform:translateY(-50%);z-index:50;
+    display:flex;flex-direction:column;gap:1.4rem;align-items:center;
+  }
+  .progress .dot{
+    width:6px;height:6px;border-radius:50%;border:1px solid var(--cream-dim);
+    transition:all .5s ease;cursor:pointer;background:transparent;
+  }
+  .progress .dot.active{background:var(--gold);border-color:var(--gold);transform:scale(1.4);}
+
+  /* ---------- shared layout ---------- */
+  main{position:relative;z-index:1;}
+  .page{min-height:100vh;padding:9rem 3rem 7rem;position:relative;}
+  .container{max-width:1200px;margin:0 auto;}
+
+  .eyebrow{
+    display:flex;align-items:center;gap:1.2rem;
+    font-size:.6rem;letter-spacing:.45em;text-transform:uppercase;color:var(--gold);
+    margin-bottom:2.4rem;
+  }
+  .eyebrow::before{content:'';width:48px;height:1px;background:var(--gold);}
+  .eyebrow .num{font-family:var(--serif);font-style:italic;font-size:1rem;letter-spacing:.1em;}
+
+  h1,h2{font-family:var(--serif);font-weight:400;line-height:1.04;letter-spacing:-.01em;}
+  h1{font-size:clamp(3.2rem,8.5vw,7.2rem);}
+  h2{font-size:clamp(2.4rem,5.5vw,4.6rem);}
+  h1 em,h2 em{font-style:italic;color:var(--gold);}
+  .line{display:block;overflow:hidden;}
+  .line span{display:inline-block;will-change:transform;}
+
+  .lede{
+    font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.85;color:var(--cream-dim);
+    max-width:620px;margin-top:2.6rem;font-weight:300;
+  }
+  .lede strong{color:var(--cream);font-weight:400;}
+
+  .rule{height:1px;background:var(--hairline);margin:4.5rem 0;transform-origin:left;}
+
+  /* ---------- ellipse signature (Floema motif) ---------- */
+  .ellipse-word{position:relative;display:inline-block;padding:.05em .25em;}
+  .ellipse-word svg{
+    position:absolute;inset:-12% -8%;width:116%;height:124%;overflow:visible;pointer-events:none;
+  }
+  .ellipse-word svg ellipse{
+    fill:none;stroke:var(--gold);stroke-width:1.2;
+    stroke-dasharray:1000;stroke-dashoffset:1000;
+  }
+
+  /* ---------- page 01 : timeline + players ---------- */
+  .timeline{display:flex;flex-direction:column;gap:0;margin-top:1rem;}
+  .t-row{
+    display:grid;grid-template-columns:140px 1fr;gap:3rem;align-items:baseline;
+    padding:2.2rem 0;border-bottom:1px solid var(--hairline);
+  }
+  .t-row .year{font-family:var(--serif);font-style:italic;font-size:1.9rem;color:var(--gold);}
+  .t-row h3{font-family:var(--serif);font-weight:400;font-size:1.45rem;margin-bottom:.5rem;}
+  .t-row p{font-size:.9rem;line-height:1.75;color:var(--cream-dim);max-width:640px;}
+
+  .players{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px;background:var(--hairline);border:1px solid var(--hairline);margin-top:3.5rem;}
+  .player{
+    background:var(--ground);padding:2.6rem 2.2rem;position:relative;
+    transition:background .6s ease;
+  }
+  .player:hover{background:var(--ground-deep);}
+  .player .glyph{
+    width:54px;height:54px;border:1px solid var(--gold);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-style:italic;font-size:1.3rem;color:var(--gold);
+    margin-bottom:1.6rem;transition:transform .8s cubic-bezier(.19,1,.22,1);
+  }
+  .player:hover .glyph{transform:rotate(180deg);}
+  .player h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;margin-bottom:.3rem;}
+  .player .maker{font-size:.58rem;letter-spacing:.35em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem;}
+  .player p{font-size:.86rem;line-height:1.75;color:var(--cream-dim);}
+
+  /* ---------- page 02 : use cases ---------- */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:start;margin-top:3rem;}
+  .split .sticky{position:sticky;top:9rem;}
+  .usecases{counter-reset:uc;}
+  .uc{
+    display:grid;grid-template-columns:70px 1fr;gap:1.8rem;align-items:baseline;
+    padding:1.9rem 0;border-bottom:1px solid var(--hairline);
+  }
+  .uc::before{
+    counter-increment:uc;content:counter(uc,decimal-leading-zero);
+    font-family:var(--serif);font-style:italic;font-size:1.5rem;color:var(--gold);
+  }
+  .uc h3{font-family:var(--serif);font-weight:400;font-size:1.3rem;margin-bottom:.4rem;}
+  .uc p{font-size:.85rem;line-height:1.7;color:var(--cream-dim);}
+
+  .stat-band{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--hairline);border:1px solid var(--hairline);margin-top:4rem;}
+  .stat{background:var(--ground);padding:2.4rem 2rem;text-align:center;}
+  .stat .big{font-family:var(--serif);font-style:italic;font-size:3rem;color:var(--gold);line-height:1;}
+  .stat .cap{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--cream-dim);margin-top:1rem;display:block;line-height:1.8;}
+
+  /* ---------- page 03 : horizon ---------- */
+  .triad{display:grid;grid-template-columns:repeat(3,1fr);gap:4rem;margin-top:4rem;}
+  .triad-col .col-label{
+    font-family:var(--serif);font-style:italic;font-size:1.8rem;color:var(--gold);
+    padding-bottom:1.4rem;border-bottom:1px solid var(--gold);margin-bottom:2rem;
+  }
+  .triad-col ul{list-style:none;}
+  .triad-col li{
+    padding:1.3rem 0;border-bottom:1px solid var(--hairline);
+  }
+  .triad-col li h4{font-family:var(--serif);font-weight:400;font-size:1.15rem;margin-bottom:.4rem;}
+  .triad-col li p{font-size:.82rem;line-height:1.7;color:var(--cream-dim);}
+
+  .closing{
+    text-align:center;padding:10rem 3rem;position:relative;z-index:1;
+  }
+  .closing .mark{
+    width:120px;height:120px;margin:0 auto 3rem;border-radius:50%;
+    border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-style:italic;font-size:2rem;color:var(--gold);
+  }
+  footer{
+    position:relative;z-index:1;display:flex;justify-content:space-between;
+    padding:2rem 3rem;border-top:1px solid var(--hairline);
+    font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--cream-dim);
+  }
+
+  /* ---------- responsive ---------- */
+  @media(max-width:900px){
+    .page{padding:7rem 1.5rem 5rem;}
+    header{padding:1.4rem 1.5rem;}
+    nav{gap:1.2rem;}
+    .split{grid-template-columns:1fr;gap:2rem;}
+    .split .sticky{position:static;}
+    .triad{grid-template-columns:1fr;gap:2.5rem;}
+    .t-row{grid-template-columns:1fr;gap:.4rem;}
+    .stat-band{grid-template-columns:1fr;}
+    .progress{display:none;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important;}
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Archivo:wght@300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="webgl"></canvas>
+
+<div id="preloader" role="status" aria-label="Loading">
+  <div class="ring"><span class="pct" id="pct">0</span></div>
+  <span class="lbl">The Intelligence Era</span>
+</div>
+
+<header>
+  <div class="brand">Intelligence&nbsp;<em>&amp;</em>&nbsp;Capital</div>
+  <nav>
+    <a href="#p1">The Ascent</a>
+    <a href="#p2">Finance Now</a>
+    <a href="#p3">The Horizon</a>
+  </nav>
+</header>
+
+<div class="progress" aria-hidden="true">
+  <button class="dot active" data-target="#p1" aria-label="Page 1"></button>
+  <button class="dot" data-target="#p2" aria-label="Page 2"></button>
+  <button class="dot" data-target="#p3" aria-label="Page 3"></button>
+</div>
+
+<main>
+
+<!-- ============ PAGE 01 ============ -->
+<section class="page" id="p1">
+  <div class="container">
+    <div class="eyebrow reveal"><span class="num">I.</span> The History &amp; Acceleration of Artificial Intelligence</div>
+    <h1>
+      <span class="line"><span>From Dreams of</span></span>
+      <span class="line"><span><em>Thinking Machines</em></span></span>
+      <span class="line"><span>to the <span class="ellipse-word">Intelligence<svg viewBox="0 0 100 40" preserveAspectRatio="none"><ellipse cx="50" cy="20" rx="49" ry="18"/></svg></span> Era</span></span>
+    </h1>
+    <p class="lede">Seventy years separate Turing's question — <strong>"Can machines think?"</strong> — from systems that reason, write, see, and act. Yet the last twenty-four months alone have compressed a decade of progress: frontier models moved from clever autocomplete to agents that plan multi-step work, pass professional exams, and operate software on our behalf.</p>
+
+    <div class="rule"></div>
+
+    <div class="timeline">
+      <div class="t-row reveal">
+        <span class="year">1950–2011</span>
+        <div><h3>The Long Apprenticeship</h3><p>Turing's test, the Dartmouth workshop, expert systems, two AI winters, and Deep Blue. Intelligence remained narrow — brilliant at chess, helpless at conversation.</p></div>
+      </div>
+      <div class="t-row reveal">
+        <span class="year">2012–2021</span>
+        <div><h3>Deep Learning Awakens</h3><p>AlexNet ignites the neural renaissance. Transformers (2017) become the universal architecture. GPT-3 hints that scale itself produces capability.</p></div>
+      </div>
+      <div class="t-row reveal">
+        <span class="year">2022–2023</span>
+        <div><h3>The Public Arrival</h3><p>ChatGPT reaches 100&nbsp;million users in two months — the fastest-adopted consumer technology in history. GPT-4, Claude, and Gemini make multimodal reasoning mainstream.</p></div>
+      </div>
+      <div class="t-row reveal">
+        <span class="year">2024–2026</span>
+        <div><h3>The Capability Leap</h3><p>The defining shift of the past two years: from chatbots to <em>agents</em>. Context windows grew from thousands to millions of tokens. Models gained extended reasoning, computer use, and tool orchestration — moving from answering questions to completing hours-long professional workflows. Benchmark after benchmark — graduate-level science, competition math, real-world software engineering — fell from "unsolved" to "saturated."</p></div>
+      </div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="eyebrow reveal"><span class="num">—</span> The Frontier, Player by Player</div>
+    <div class="players">
+      <article class="player reveal">
+        <div class="glyph">A</div>
+        <h3>Claude</h3>
+        <div class="maker">Anthropic</div>
+        <p>The safety-first frontier lab. Claude is known for deep reasoning, long-context analysis, and best-in-class coding — powering agentic tools like Claude Code. Anthropic pairs capability with interpretability research and a constitutional approach to alignment, making Claude a favorite for enterprises that need both power and trust.</p>
+      </article>
+      <article class="player reveal">
+        <div class="glyph">O</div>
+        <h3>ChatGPT</h3>
+        <div class="maker">OpenAI</div>
+        <p>The product that defined the era. OpenAI's GPT and o-series reasoning models brought AI to hundreds of millions of weekly users, with voice, vision, image generation, and agent capabilities. Its consumer reach and developer ecosystem remain the industry's largest gravitational field.</p>
+      </article>
+      <article class="player reveal">
+        <div class="glyph">G</div>
+        <h3>Gemini</h3>
+        <div class="maker">Google DeepMind</div>
+        <p>Born natively multimodal with industry-leading context windows. Gemini is woven through Search, Workspace, and Android — placing frontier intelligence inside tools billions already use, backed by DeepMind's research depth and Google's custom TPU silicon.</p>
+      </article>
+      <article class="player reveal">
+        <div class="glyph">X</div>
+        <h3>Grok</h3>
+        <div class="maker">xAI</div>
+        <p>The fast-moving challenger. Built around real-time knowledge from the X platform and trained on the colossal Colossus supercluster, Grok emphasizes raw reasoning performance, speed of iteration, and a deliberately less-filtered conversational style.</p>
+      </article>
+      <article class="player reveal">
+        <div class="glyph">C</div>
+        <h3>Copilot</h3>
+        <div class="maker">Microsoft</div>
+        <p>Intelligence as infrastructure. Copilot embeds frontier models directly into Windows, Office, GitHub, and Azure — the broadest enterprise distribution in the industry. For most knowledge workers, Copilot is where AI quietly became part of the workday.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 02 ============ -->
+<section class="page" id="p2" style="background:linear-gradient(180deg,var(--ground) 0%,var(--ground-deep) 100%);">
+  <div class="container">
+    <div class="eyebrow reveal"><span class="num">II.</span> Artificial Intelligence &amp; The Financial Industry</div>
+    <h2>
+      <span class="line"><span>How Banks &amp; Investors</span></span>
+      <span class="line"><span>Are <em>Rewriting</em> the</span></span>
+      <span class="line"><span>Rules of <span class="ellipse-word">Money<svg viewBox="0 0 100 40" preserveAspectRatio="none"><ellipse cx="50" cy="20" rx="49" ry="18"/></svg></span></span></span>
+    </h2>
+    <p class="lede">Finance was the first industry to industrialize information — and it is becoming the first to industrialize intelligence. From JPMorgan's in-house LLM suite to Morgan Stanley's AI research assistants and BloombergGPT, <strong>banks and investment firms are deploying AI across the entire value chain</strong>: client experience, risk, trading, compliance, and operations.</p>
+
+    <div class="stat-band">
+      <div class="stat reveal"><div class="big">~$1T</div><span class="cap">Estimated annual value AI could add to global banking</span></div>
+      <div class="stat reveal"><div class="big">90%+</div><span class="cap">Of major financial institutions piloting or deploying generative AI</span></div>
+      <div class="stat reveal"><div class="big">30%</div><span class="cap">Typical productivity gains reported in early developer &amp; ops deployments</span></div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="split">
+      <div class="sticky">
+        <div class="eyebrow reveal"><span class="num">—</span> Top Ten Use Cases</div>
+        <h2 style="font-size:clamp(2rem,3.6vw,3.2rem);"><span class="line"><span>Where the value</span></span><span class="line"><span>is <em>actually</em> landing</span></span></h2>
+        <p class="lede" style="margin-top:1.8rem;font-size:.95rem;">Ranked by where institutions are seeing the clearest returns today — a blend of revenue lift, cost takeout, and risk reduction.</p>
+      </div>
+      <div class="usecases">
+        <div class="uc reveal"><div><h3>Fraud Detection &amp; AML</h3><p>Real-time anomaly detection across billions of transactions; AI-assisted investigation cuts false positives and analyst workload dramatically.</p></div></div>
+        <div class="uc reveal"><div><h3>Credit Underwriting &amp; Scoring</h3><p>Models that read cash-flow patterns and alternative data extend fairer, faster credit decisions beyond traditional bureau scores.</p></div></div>
+        <div class="uc reveal"><div><h3>Client Service &amp; Virtual Assistants</h3><p>Conversational agents resolve the majority of routine inquiries and equip human bankers with instant, full-context answers.</p></div></div>
+        <div class="uc reveal"><div><h3>Research &amp; Investment Analysis</h3><p>LLMs digest filings, transcripts, and news in seconds — analysts ask questions of entire markets instead of single documents.</p></div></div>
+        <div class="uc reveal"><div><h3>Algorithmic &amp; Quant Trading</h3><p>Machine learning sharpens signal discovery, execution optimization, and portfolio construction across asset classes.</p></div></div>
+        <div class="uc reveal"><div><h3>Regulatory Compliance &amp; RegTech</h3><p>AI maps obligations to controls, monitors communications, and drafts regulatory reports — taming finance's heaviest cost center.</p></div></div>
+        <div class="uc reveal"><div><h3>Personalized Wealth Management</h3><p>Advisor copilots tailor portfolios, draft proposals, and surface next-best actions — scaling private-bank service to the mass affluent.</p></div></div>
+        <div class="uc reveal"><div><h3>Risk Modeling &amp; Stress Testing</h3><p>Faster, richer simulation of market, credit, and liquidity risk — including scenario narratives generated and tested on demand.</p></div></div>
+        <div class="uc reveal"><div><h3>Document &amp; Claims Automation</h3><p>Intelligent extraction across KYC files, loan packages, trade confirmations, and insurance claims removes armies of manual touchpoints.</p></div></div>
+        <div class="uc reveal"><div><h3>Software Engineering &amp; Legacy Modernization</h3><p>AI coding agents accelerate development and translate decades-old COBOL estates — attacking banking's deepest technical debt.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 03 ============ -->
+<section class="page" id="p3">
+  <div class="container">
+    <div class="eyebrow reveal"><span class="num">III.</span> The Next Three Years</div>
+    <h2>
+      <span class="line"><span>Thinking in <em>Decades,</em></span></span>
+      <span class="line"><span>Acting in <span class="ellipse-word">Quarters<svg viewBox="0 0 100 40" preserveAspectRatio="none"><ellipse cx="50" cy="20" rx="49" ry="18"/></svg></span></span></span>
+    </h2>
+    <p class="lede">The window between 2026 and 2029 will separate institutions that <strong>use</strong> AI from institutions that are <strong>built around</strong> it. The questions for boards are no longer whether to invest, but which big ideas to commit to, which risks to govern, and which organizational muscles to build.</p>
+
+    <div class="triad">
+      <div class="triad-col reveal">
+        <div class="col-label">The Big Ideas</div>
+        <ul>
+          <li><h4>The Agentic Bank</h4><p>From copilots to autonomous workflows — agents that originate loans, reconcile books, and monitor risk end-to-end with humans governing by exception.</p></li>
+          <li><h4>Hyper-Personalization at Scale</h4><p>A private banker's attentiveness for every customer: dynamic pricing, proactive advice, and products assembled in real time.</p></li>
+          <li><h4>Proprietary Data as the Moat</h4><p>Models commoditize; decades of transaction, risk, and client data do not. Winners will turn their data estates into differentiated intelligence.</p></li>
+          <li><h4>AI-Native Operating Models</h4><p>Redesigning processes around what machines do best — not bolting AI onto workflows designed for paper.</p></li>
+        </ul>
+      </div>
+      <div class="triad-col reveal">
+        <div class="col-label">The Risks</div>
+        <ul>
+          <li><h4>Model Risk &amp; Hallucination</h4><p>Confident errors in regulated advice or credit decisions carry legal and reputational cost. Rigorous validation and human oversight are non-negotiable.</p></li>
+          <li><h4>Bias &amp; Fair Lending</h4><p>Opaque models can encode discrimination. Explainability and fairness testing must be built in, not audited after.</p></li>
+          <li><h4>Regulatory Uncertainty</h4><p>The EU AI Act, evolving US guidance, and divergent global regimes demand governance that adapts faster than rulebooks.</p></li>
+          <li><h4>Security &amp; Adversarial AI</h4><p>The same tools empower fraudsters — deepfake executives, synthetic identities, AI-crafted phishing. Defense must scale with offense.</p></li>
+          <li><h4>Concentration &amp; Third-Party Risk</h4><p>Dependence on a handful of model and cloud providers creates systemic single points of failure.</p></li>
+        </ul>
+      </div>
+      <div class="triad-col reveal">
+        <div class="col-label">Traits of Winners</div>
+        <ul>
+          <li><h4>Data Discipline</h4><p>Clean, governed, accessible data — the unglamorous prerequisite everything else depends on.</p></li>
+          <li><h4>Speed of Learning</h4><p>Shipping pilots in weeks, killing failures fast, and scaling what works — velocity as a governance principle.</p></li>
+          <li><h4>Trust as a Product</h4><p>Making safety, transparency, and explainability visible features that clients and regulators can verify.</p></li>
+          <li><h4>Talent Fusion</h4><p>Bankers fluent in AI and engineers fluent in finance — and reskilling the whole workforce, not just hiring around it.</p></li>
+          <li><h4>Conviction at the Top</h4><p>AI as a CEO-and-board agenda with multi-year commitment, not a series of innovation-lab experiments.</p></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="closing">
+  <div class="mark reveal">∞</div>
+  <h2 class="reveal" style="max-width:760px;margin:0 auto;">The institutions that win will treat intelligence the way they once treated <em>capital</em> — as something to be allocated wisely.</h2>
+</div>
+
+<footer>
+  <span>Intelligence &amp; Capital — 2026</span>
+  <span>Crafted with GSAP &amp; Three.js</span>
+</footer>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+gsap.registerPlugin(ScrollTrigger);
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============ THREE.JS — drifting golden dust + wireframe torus ============ */
+(function(){
+  const canvas = document.getElementById('webgl');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, .1, 100);
+  camera.position.z = 8;
+
+  // particle field
+  const N = 900;
+  const pos = new Float32Array(N*3);
+  for(let i=0;i<N*3;i++) pos[i] = (Math.random()-.5)*22;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({color:0xC9A86A, size:.035, transparent:true, opacity:.55}));
+  scene.add(pts);
+
+  // signature wireframe torus — the "ring" motif
+  const torus = new THREE.Mesh(
+    new THREE.TorusGeometry(2.6,.012,16,160),
+    new THREE.MeshBasicMaterial({color:0xC9A86A, transparent:true, opacity:.35})
+  );
+  torus.rotation.x = 1.1;
+  scene.add(torus);
+
+  const torus2 = torus.clone();
+  torus2.scale.setScalar(1.35);
+  torus2.material = torus.material.clone();
+  torus2.material.opacity = .15;
+  scene.add(torus2);
+
+  let mx=0,my=0;
+  addEventListener('mousemove',e=>{
+    mx=(e.clientX/innerWidth-.5); my=(e.clientY/innerHeight-.5);
+  });
+
+  let scrollY=0;
+  addEventListener('scroll',()=>{scrollY=window.scrollY;},{passive:true});
+
+  function resize(){
+    renderer.setSize(innerWidth,innerHeight);
+    camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  }
+  addEventListener('resize',resize); resize();
+
+  const clock = new THREE.Clock();
+  (function tick(){
+    const t = clock.getElapsedTime();
+    if(!reduced){
+      pts.rotation.y = t*.02 + scrollY*.0003;
+      pts.rotation.x = scrollY*.0002;
+      torus.rotation.z = t*.05;
+      torus2.rotation.z = -t*.035;
+      torus.position.y = -scrollY*.0015;
+      torus2.position.y = -scrollY*.0011;
+      camera.position.x += (mx*0.6 - camera.position.x)*.04;
+      camera.position.y += (-my*0.6 - camera.position.y)*.04;
+      camera.lookAt(0,0,0);
+    }
+    renderer.render(scene,camera);
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ============ PRELOADER ============ */
+(function(){
+  const pre = document.getElementById('preloader');
+  const pct = document.getElementById('pct');
+  const n = {v:0};
+  gsap.to(n,{v:100,duration:reduced?0.01:1.6,ease:'power2.inOut',
+    onUpdate:()=>pct.textContent=Math.round(n.v),
+    onComplete(){
+      gsap.to(pre,{yPercent:-100,duration:reduced?0.01:1,ease:'power4.inOut',
+        onComplete(){pre.style.display='none'; intro();}});
+    }});
+})();
+
+/* ============ INTRO + SCROLL ANIMATIONS ============ */
+function intro(){
+  gsap.from('#p1 .line span',{yPercent:110,duration:1.4,stagger:.12,ease:'power4.out'});
+  gsap.from('#p1 .lede, #p1 .eyebrow',{opacity:0,y:30,duration:1.2,delay:.5,stagger:.15,ease:'power3.out'});
+  drawEllipse(document.querySelector('#p1 .ellipse-word ellipse'),1.2);
+}
+
+function drawEllipse(el,delay){
+  if(!el) return;
+  gsap.to(el,{strokeDashoffset:0,duration:reduced?0.01:1.6,delay:delay||0,ease:'power2.inOut'});
+}
+
+if(!reduced){
+  // headline lines on later pages
+  document.querySelectorAll('#p2 .line span, #p3 .line span').forEach(sp=>{
+    gsap.from(sp,{yPercent:110,duration:1.2,ease:'power4.out',
+      scrollTrigger:{trigger:sp.closest('h2'),start:'top 80%'}});
+  });
+  // ellipses on scroll
+  document.querySelectorAll('#p2 .ellipse-word ellipse, #p3 .ellipse-word ellipse').forEach(el=>{
+    ScrollTrigger.create({trigger:el.closest('h2'),start:'top 75%',once:true,
+      onEnter:()=>drawEllipse(el,.6)});
+  });
+  // generic reveals
+  gsap.utils.toArray('.reveal').forEach(el=>{
+    gsap.from(el,{opacity:0,y:40,duration:1.1,ease:'power3.out',
+      scrollTrigger:{trigger:el,start:'top 88%'}});
+  });
+  // hairline rules grow
+  gsap.utils.toArray('.rule').forEach(el=>{
+    gsap.from(el,{scaleX:0,duration:1.4,ease:'power3.inOut',
+      scrollTrigger:{trigger:el,start:'top 90%'}});
+  });
+}
+
+/* ============ PROGRESS DOTS ============ */
+const dots=[...document.querySelectorAll('.progress .dot')];
+dots.forEach(d=>d.addEventListener('click',()=>{
+  document.querySelector(d.dataset.target).scrollIntoView({behavior:reduced?'auto':'smooth'});
+}));
+['#p1','#p2','#p3'].forEach((id,i)=>{
+  ScrollTrigger.create({trigger:id,start:'top 50%',end:'bottom 50%',
+    onToggle(self){if(self.isActive){dots.forEach(d=>d.classList.remove('active'));dots[i].classList.add('active');}}});
+});
+</script>
+</body>
+</html>
